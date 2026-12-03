@@ -1,8 +1,30 @@
 import { FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, setToken } from "../api";
+import {
+  Auth0LoginPage,
+  auth0ConfigurationPresent,
+  auth0Configured
+} from "../auth0";
 
 export default function LoginPage() {
+  if (auth0Configured) {
+    return <Auth0LoginPage />;
+  }
+
+  if (auth0ConfigurationPresent || !import.meta.env.DEV) {
+    return (
+      <section className="stack card" style={{ maxWidth: 420 }}>
+        <h1>Connexion indisponible</h1>
+        <p className="error">La connexion au panneau d’administration n’est pas encore configurée.</p>
+      </section>
+    );
+  }
+
+  return <DevelopmentLoginPage />;
+}
+
+function DevelopmentLoginPage() {
   const navigate = useNavigate();
   const [error, setError] = useState("");
 

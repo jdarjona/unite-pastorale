@@ -21,6 +21,9 @@ export type Post = {
   body: string;
   publishedAt: string;
   eventStartsAt?: string | null;
+  isInCalendar?: boolean;
+  isWeeklyRecurring?: boolean;
+  recurrenceEndDate?: string | null;
   coverImagePath?: string | null;
   attachmentPath?: string | null;
   attachmentName?: string | null;
@@ -57,6 +60,10 @@ export type CalendarItem = {
   startsAt: string;
   endsAt?: string | null;
   allDay: boolean;
+  isWeeklyRecurring: boolean;
+  timeZoneId: string;
+  recurrenceEndDate?: string | null;
+  coverImagePath?: string | null;
 };
 
 export type PastoraleActivity = {
@@ -65,4 +72,17 @@ export type PastoraleActivity = {
   description: string;
   parishId: number;
   parishName: string;
+};
+
+export type PublisherRole = "SuperAdmin" | "ParishManager";
+
+export type PublisherAccountStatus = "Pending" | "Active" | "Suspended";
+
+export type PublisherAccount = {
+  id: number;
+  email: string;
+  displayName: string;
+  role: PublisherRole;
+  status: PublisherAccountStatus;
+  parishes: { id: number; name: string }[];
 };

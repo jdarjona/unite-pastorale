@@ -1,0 +1,205 @@
+{
+  "Parishes": [
+    {
+      "Id": 1,
+      "Name": "St-Nicolas",
+      "Slug": "st-nicolas",
+      "Patron": "Saint Nicolas",
+      "Address": "Paroisse Saint-Nicolas",
+      "MassSchedule": "Horaires à confirmer auprès de la paroisse",
+      "Description": "Paroisse de l’unité pastorale Saint-Nicolas.",
+      "AccentColor": "#2f5d50"
+    },
+    {
+      "Id": 2,
+      "Name": "St-Hubert",
+      "Slug": "st-hubert",
+      "Patron": "Saint Hubert",
+      "Address": "Paroisse Saint-Hubert",
+      "MassSchedule": "Horaires à confirmer auprès de la paroisse",
+      "Description": "Paroisse de l’unité pastorale Saint-Hubert.",
+      "AccentColor": "#6b4c7a"
+    },
+    {
+      "Id": 3,
+      "Name": "N.-D. des Pauvres",
+      "Slug": "n-d-des-pauvres",
+      "Patron": "Notre-Dame des Pauvres",
+      "Address": "Paroisse Notre-Dame des Pauvres",
+      "MassSchedule": "Horaires à confirmer auprès de la paroisse",
+      "Description": "Paroisse de l’unité pastorale Notre-Dame des Pauvres.",
+      "AccentColor": "#8b3a2a"
+    },
+    {
+      "Id": 4,
+      "Name": "St-François de Sales",
+      "Slug": "st-francois-de-sales",
+      "Patron": "Saint François de Sales",
+      "Address": "Paroisse Saint-François de Sales",
+      "MassSchedule": "Horaires à confirmer auprès de la paroisse",
+      "Description": "Paroisse de l’unité pastorale Saint-François de Sales.",
+      "AccentColor": "#3d5a80"
+    },
+    {
+      "Id": 5,
+      "Name": "St-Gilles",
+      "Slug": "st-gilles",
+      "Patron": "Saint Gilles",
+      "Address": "Paroisse Saint-Gilles",
+      "MassSchedule": "Horaires à confirmer auprès de la paroisse",
+      "Description": "Paroisse de l’unité pastorale Saint-Gilles.",
+      "AccentColor": "#9a6b2f"
+    }
+  ],
+  "Posts": [
+    {
+      "Id": 1,
+      "ParishId": 1,
+      "Type": 0,
+      "Title": "Bienvenue sur le site de l’unité pastorale",
+      "Slug": "bienvenue-unite-pastorale",
+      "Body": "Le site de l’unité pastorale publie les informations de la communauté et les annonces des paroisses.",
+      "PublishedAt": "2026-10-16T13:03:00.2571932",
+      "EventStartsAt": null,
+      "CoverImagePath": null,
+      "AttachmentPath": null,
+      "AttachmentName": null
+    },
+    {
+      "Id": 3,
+      "ParishId": 1,
+      "Type": 1,
+      "Title": "150",
+      "Slug": "150",
+      "Body": "Demp",
+      "PublishedAt": "2026-10-16T15:16:54.386797",
+      "EventStartsAt": "2026-10-18T17:16:00",
+      "CoverImagePath": "/uploads/covers/7219b10231af4b1a83b160e98d972189.jpg",
+      "AttachmentPath": null,
+      "AttachmentName": null
+    },
+    {
+      "Id": 4,
+      "ParishId": 1,
+      "Type": 2,
+      "Title": "Lettre",
+      "Slug": "lettre",
+      "Body": "Lettre Papa",
+      "PublishedAt": "2026-10-16T15:19:13.5832092",
+      "EventStartsAt": "2026-10-18T13:19:00",
+      "CoverImagePath": null,
+      "AttachmentPath": "/uploads/documents/3deb370f336f41dbad599ea962109a28.pdf",
+      "AttachmentName": "Lettre encyclique du Saint-Père Léon XIV Magnifica Humanitas (15 mai 2026).pdf"
+    },
+    {
+      "Id": 5,
+      "ParishId": null,
+      "Type": 2,
+      "Title": "Lettre pastorale",
+      "Slug": "lettre-pastorale",
+      "Body": "Lettre pastorale",
+      "PublishedAt": "2026-10-16T15:42:58.9236389",
+      "EventStartsAt": "2026-10-16T17:42:00",
+      "CoverImagePath": null,
+      "AttachmentPath": "/uploads/documents/9b59634810434bf4bc86671d05898b2c.pdf",
+      "AttachmentName": "2600911_lettre pastorale_1.pdf"
+    }
+  ],
+  "Albums": [
+    {
+      "Id": 1,
+      "ParishId": 1,
+      "Name": "150 ans de la consécration de l’église Saint-Nicolas",
+      "Description": "150 ans de la consécration de l’église Saint-Nicolas",
+      "CreatedAt": "2026-10-16T15:12:34.3997674"
+    }
+  ],
+  "Photos": [
+    {
+      "Id": 2,
+      "ParishId": 1,
+      "Title": "150",
+      "Caption": "Cure",
+      "FilePath": "/uploads/photos/56120acbda6c41bfa54e27445bd1590f.jpg",
+      "TakenAt": "2026-10-16T15:13:13.4518606",
+      "AlbumId": 1
+    },
+    {
+      "Id": 3,
+      "ParishId": 1,
+      "Title": "Évêque",
+      "Caption": "Évêque",
+      "FilePath": "/uploads/photos/c2b590fabc75422f93da3e36e844060c.jpg",
+      "TakenAt": "2026-10-16T15:13:51.7752811",
+      "AlbumId": 1
+    },
+    {
+      "Id": 4,
+      "ParishId": 1,
+      "Title": "Familia",
+      "Caption": "Familia",
+      "FilePath": "/uploads/photos/5162bde099c04dd38286a616aacefda9.jpg",
+      "TakenAt": "2026-10-16T15:14:25.4012657",
+      "AlbumId": 1
+    },
+    {
+      "Id": 5,
+      "ParishId": 1,
+      "Title": "Riccardo",
+      "Caption": "Riccardo",
+      "FilePath": "/uploads/photos/b31eeea5090e428c8d755aeb286f3cbe.jpg",
+      "TakenAt": "2026-10-16T15:14:43.5934691",
+      "AlbumId": 1
+    }
+  ],
+  "Events": [
+    {
+      "Id": 1,
+      "ParishId": 1,
+      "Title": "Célébration dominicale",
+      "Description": "Moment de prière et de célébration de la communauté.",
+      "Location": "Paroisse Saint-Nicolas",
+      "StartsAt": "2026-10-18T07:00:00",
+      "EndsAt": "2026-10-18T08:00:00",
+      "AllDay": false
+    },
+    {
+      "Id": 8,
+      "ParishId": 3,
+      "Title": "Messe dominicale",
+      "Description": "Messe dominicale",
+      "Location": "ND Pauvres",
+      "StartsAt": "2026-10-17T18:00:00",
+      "EndsAt": "2026-10-17T19:00:00",
+      "AllDay": false
+    },
+    {
+      "Id": 9,
+      "ParishId": 1,
+      "Title": "Saint Nicolas",
+      "Description": "Messe dominicale",
+      "Location": "Saint Nicolas",
+      "StartsAt": "2026-10-25T10:00:00",
+      "EndsAt": "2026-10-25T11:00:00",
+      "AllDay": true
+    },
+    {
+      "Id": 10,
+      "ParishId": 2,
+      "Title": "Messe",
+      "Description": "Dominicale",
+      "Location": "St Hunert",
+      "StartsAt": "2026-10-18T11:00:00",
+      "EndsAt": "2026-10-18T12:00:00",
+      "AllDay": false
+    }
+  ],
+  "Activities": [
+    {
+      "Id": 1,
+      "Name": "Profession de foi",
+      "Description": "Rencontres pour les jeunes de 14 ans ou plus pour se préparer à la profession de foi. Les rencontres ont lieu un samedi par mois au centre paroissial du Sacré coeur.",
+      "ParishId": 1
+    }
+  ]
+}

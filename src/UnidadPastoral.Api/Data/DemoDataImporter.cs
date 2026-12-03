@@ -1,6 +1,7 @@
 using Amazon.S3;
 using Amazon.S3.Model;
 using Microsoft.EntityFrameworkCore;
+using System.Text.Json;
 using UnidadPastoral.Api.Models;
 using UnidadPastoral.Api.Services;
 
@@ -8,6 +9,11 @@ namespace UnidadPastoral.Api.Data;
 
 public static class DemoDataImporter
 {
+    private static readonly JsonSerializerOptions SnapshotJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
+
     public static async Task<bool> ImportIfEmptyAsync(
         AppDbContext destination,
         string snapshotPath,
@@ -30,24 +36,22 @@ public static class DemoDataImporter
 
         if (!File.Exists(snapshotPath))
         {
-            throw new FileNotFoundException("Demo SQLite snapshot was not included in the deployment.", snapshotPath);
+            throw new FileNotFoundException("Demo JSON snapshot was not included in the deployment.", snapshotPath);
         }
 
-        var sourceOptions = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite($"Data Source={snapshotPath};Mode=ReadOnly")
-            .Options;
-        await using var source = new AppDbContext(sourceOptions);
-
-        var parishes = await source.Parishes.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
-        var posts = await source.Posts.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
-        var albums = await source.PhotoAlbums.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
-        var photos = await source.Photos.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
-        var events = await source.CalendarEvents.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
-        var activities = await source.PastoraleActivities.AsNoTracking().OrderBy(item => item.Id).ToListAsync(cancellationToken);
+        var snapshotJson = await File.ReadAllTextAsync(snapshotPath, cancellationToken);
+        var snapshot = JsonSerializer.Deserialize<DemoSnapshot>(snapshotJson, SnapshotJsonOptions)
+            ?? throw new InvalidOperationException("The demo JSON snapshot is invalid.");
+        var parishes = snapshot.Parishes.OrderBy(item => item.Id).ToList();
+        var posts = snapshot.Posts.OrderBy(item => item.Id).ToList();
+        var albums = snapshot.Albums.OrderBy(item => item.Id).ToList();
+        var photos = snapshot.Photos.OrderBy(item => item.Id).ToList();
+        var events = snapshot.Events.OrderBy(item => item.Id).ToList();
+        var activities = snapshot.Activities.OrderBy(item => item.Id).ToList();
 
         if (parishes.Count == 0)
         {
-            throw new InvalidOperationException("The demo SQLite snapshot contains no parishes.");
+            throw new InvalidOperationException("The demo JSON snapshot contains no parishes.");
         }
 
         foreach (var filePath in Directory.EnumerateFiles(uploadsPath, "*", SearchOption.AllDirectories))
@@ -160,4 +164,18 @@ public static class DemoDataImporter
         ".pdf" => "application/pdf",
         _ => "application/octet-stream"
     };
+
+    private sealed class DemoSnapshot
+    {
+        public DemoSnapshot()
+        {
+        }
+
+        public List<Parish> Parishes { get; init; } = [];
+        public List<Post> Posts { get; init; } = [];
+        public List<PhotoAlbum> Albums { get; init; } = [];
+        public List<Photo> Photos { get; init; } = [];
+        public List<CalendarEvent> Events { get; init; } = [];
+        public List<PastoraleActivity> Activities { get; init; } = [];
+    }
 }

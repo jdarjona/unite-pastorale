@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, assetUrl } from "../api";
+import { sortParishes } from "../parishSorting";
 import type { Parish, Photo, PhotoAlbum } from "../types";
 
 export default function GalleryPage() {
@@ -11,7 +12,7 @@ export default function GalleryPage() {
   const [selectedPhoto, setSelectedPhoto] = useState<Photo | null>(null);
 
   useEffect(() => {
-    api<Parish[]>("/api/parishes").then(setParishes);
+    api<Parish[]>("/api/parishes").then((items) => setParishes(sortParishes(items)));
   }, []);
 
   useEffect(() => {

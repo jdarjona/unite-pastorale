@@ -7,7 +7,9 @@ namespace UnidadPastoral.Api.Controllers;
 
 [ApiController]
 [Route("api/pastorale")]
-public sealed class PastoraleActivitiesController(IPastoraleActivityService activities) : ControllerBase
+public sealed class PastoraleActivitiesController(
+    IPastoraleActivityService activities,
+    IPublisherAccessService publisherAccess) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType(typeof(IReadOnlyList<PastoraleActivityResponse>), StatusCodes.Status200OK)]
@@ -33,6 +35,11 @@ public sealed class PastoraleActivitiesController(IPastoraleActivityService acti
         CreatePastoraleActivityRequest request,
         CancellationToken cancellationToken)
     {
+        if (!await publisherAccess.CanManageParishAsync(User, request.ParishId, cancellationToken))
+        {
+            return Forbid();
+        }
+
         try
         {
             var activity = await activities.CreateAsync(request, cancellationToken);
@@ -54,6 +61,18 @@ public sealed class PastoraleActivitiesController(IPastoraleActivityService acti
         UpdatePastoraleActivityRequest request,
         CancellationToken cancellationToken)
     {
+        var existing = await activities.GetByIdAsync(id, cancellationToken);
+        if (existing is not null &&
+            !await publisherAccess.CanManageParishAsync(User, existing.ParishId, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        if (!await publisherAccess.CanManageParishAsync(User, request.ParishId, cancellationToken))
+        {
+            return Forbid();
+        }
+
         try
         {
             var activity = await activities.UpdateAsync(id, request, cancellationToken);
@@ -71,6 +90,17 @@ public sealed class PastoraleActivitiesController(IPastoraleActivityService acti
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
+        var existing = await activities.GetByIdAsync(id, cancellationToken);
+        if (existing is null)
+        {
+            return NotFound();
+        }
+
+        if (!await publisherAccess.CanManageParishAsync(User, existing.ParishId, cancellationToken))
+        {
+            return Forbid();
+        }
+
         return await activities.DeleteAsync(id, cancellationToken) ? NoContent() : NotFound();
     }
 }

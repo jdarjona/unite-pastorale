@@ -1,6 +1,12 @@
 import type { ReactNode } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
-import { getToken } from "./api";
+import { getToken, setToken } from "./api";
+import {
+  Auth0AdminGuard,
+  Auth0AdminPage,
+  auth0ConfigurationPresent,
+  auth0Configured
+} from "./auth0";
 import AdminPage from "./pages/AdminPage";
 import CalendarPage from "./pages/CalendarPage";
 import FeedPage from "./pages/FeedPage";
@@ -47,8 +53,8 @@ function Layout({ children }: { children: ReactNode }) {
           </div>
           <div>
             <strong>Paroisses</strong>
-            <p>Saint-Nicolas · Saint-Hubert · Notre-Dame des Pauvres</p>
-            <p>Saint-François de Sales · Saint-Gilles</p>
+            <p>Notre-Dame des Pauvres · Saint-François de Sales · Saint-Gilles</p>
+            <p>Saint-Hubert · Saint-Nicolas</p>
           </div>
           <div>
             <strong>Contacts paroissiaux</strong>
@@ -63,10 +69,37 @@ function Layout({ children }: { children: ReactNode }) {
 }
 
 function RequireAdmin({ children }: { children: ReactNode }) {
+  if (auth0Configured) {
+    return <Auth0AdminGuard>{children}</Auth0AdminGuard>;
+  }
+
+  if (auth0ConfigurationPresent) {
+    return <Navigate to="/admin/connexion" replace />;
+  }
+
+  if (!import.meta.env.DEV) {
+    return <Navigate to="/admin/connexion" replace />;
+  }
+
   if (!getToken()) {
     return <Navigate to="/admin/connexion" replace />;
   }
   return children;
+}
+
+function AdminPageRoute() {
+  if (auth0Configured) {
+    return <Auth0AdminPage />;
+  }
+
+  return (
+    <AdminPage
+      onLogout={() => {
+        setToken(null);
+        window.location.href = "/";
+      }}
+    />
+  );
 }
 
 export default function App() {
@@ -97,7 +130,7 @@ export default function App() {
           path="/admin"
           element={
             <RequireAdmin>
-              <AdminPage />
+              <AdminPageRoute />
             </RequireAdmin>
           }
         />

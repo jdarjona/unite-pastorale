@@ -1,8 +1,10 @@
 import { FormEvent, useEffect, useState } from "react";
-import { api, setToken } from "../api";
-import type { CalendarItem, Parish, Photo, PhotoAlbum, PastoraleActivity, Post } from "../types";
+import { api, assetUrl } from "../api";
+import { sortParishes } from "../parishSorting";
+import type { CalendarItem, Parish, Photo, PhotoAlbum, PastoraleActivity, Post, PublisherAccount } from "../types";
+import PublisherAccountsPanel from "./PublisherAccountsPanel";
 
-type AdminTab = "posts" | "albums" | "photos" | "calendar" | "pastorale";
+type AdminTab = "posts" | "albums" | "photos" | "calendar" | "pastorale" | "users";
 type PendingDelete = { type: "post" | "photo" | "event" | "pastorale"; id: number };
 
 type EditorState = {
@@ -20,7 +22,13 @@ function toLocalDateTimeInput(value: string | null | undefined) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
-export default function AdminPage() {
+export default function AdminPage({
+  onLogout,
+  access
+}: {
+  onLogout: () => void;
+  access?: PublisherAccount;
+}) {
   const [parishes, setParishes] = useState<Parish[]>([]);
   const [albums, setAlbums] = useState<PhotoAlbum[]>([]);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -34,11 +42,19 @@ export default function AdminPage() {
   const [editorError, setEditorError] = useState("");
   const [newAlbumName, setNewAlbumName] = useState("");
   const [newAlbumDescription, setNewAlbumDescription] = useState("");
-  const [albumFormParishId, setAlbumFormParishId] = useState("all");
+  const [albumFormParishId, setAlbumFormParishId] = useState(
+    access?.role === "ParishManager" ? String(sortParishes(access.parishes)[0]?.id ?? "") : "all"
+  );
   const [activeTab, setActiveTab] = useState<AdminTab>("posts");
   const [postFilter, setPostFilter] = useState("");
   const [postDateFilter, setPostDateFilter] = useState("");
   const [postParishFilter, setPostParishFilter] = useState("all");
+  const [postType, setPostType] = useState("0");
+  const [addPostToCalendar, setAddPostToCalendar] = useState(false);
+  const [repeatPostWeekly, setRepeatPostWeekly] = useState(false);
+  const [postRecurrenceEndDate, setPostRecurrenceEndDate] = useState("");
+  const [repeatCalendarWeekly, setRepeatCalendarWeekly] = useState(false);
+  const [calendarRecurrenceEndDate, setCalendarRecurrenceEndDate] = useState("");
   const [photoFilter, setPhotoFilter] = useState("");
   const [photoDateFilter, setPhotoDateFilter] = useState("");
   const [photoParishFilter, setPhotoParishFilter] = useState("all");
@@ -51,10 +67,11 @@ export default function AdminPage() {
   const [pastoraleDescription, setPastoraleDescription] = useState("");
   const [pastoraleParishId, setPastoraleParishId] = useState("");
   const [pastoraleError, setPastoraleError] = useState("");
+  const [pastoraleEditorOpen, setPastoraleEditorOpen] = useState(false);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [access]);
 
   function showSuccessModal(text: string) {
     setSuccessModal(text);
@@ -70,12 +87,17 @@ export default function AdminPage() {
       api<CalendarItem[]>('/api/calendar'),
       api<PastoraleActivity[]>('/api/pastorale')
     ]);
-    setParishes(parishList);
-    setAlbums(albumList);
-    setPosts(postList);
-    setPhotos(photoList);
-    setEvents(eventList);
-    setPastoraleActivities(pastoraleList);
+    const canManageParish = (parishId: number | null | undefined) =>
+      !access ||
+      access.role === "SuperAdmin" ||
+      (parishId != null && access.parishes.some((parish) => parish.id === parishId));
+
+    setParishes(sortParishes(parishList.filter((parish) => canManageParish(parish.id))));
+    setAlbums(albumList.filter((album) => canManageParish(album.parishId)));
+    setPosts(postList.filter((post) => canManageParish(post.parishId)));
+    setPhotos(photoList.filter((photo) => canManageParish(photo.parishId ?? photo.album?.parishId)));
+    setEvents(eventList.filter((item) => canManageParish(item.parishId)));
+    setPastoraleActivities(pastoraleList.filter((item) => canManageParish(item.parishId)));
   }
 
   async function createAlbum(event: FormEvent<HTMLFormElement>) {
@@ -141,6 +163,7 @@ export default function AdminPage() {
       setPastoraleName('');
       setPastoraleDescription('');
       setPastoraleParishId('');
+      setPastoraleEditorOpen(false);
       await loadData();
     } catch (error) {
       setPastoraleError(error instanceof Error ? error.message : 'Erreur inconnue.');
@@ -153,6 +176,7 @@ export default function AdminPage() {
     setPastoraleDescription(activity.description);
     setPastoraleParishId(String(activity.parishId));
     setPastoraleError('');
+    setPastoraleEditorOpen(true);
   }
 
   function cancelPastoraleEdit() {
@@ -161,6 +185,16 @@ export default function AdminPage() {
     setPastoraleDescription('');
     setPastoraleParishId('');
     setPastoraleError('');
+    setPastoraleEditorOpen(false);
+  }
+
+  function createPastorale() {
+    setEditingPastorale(null);
+    setPastoraleName('');
+    setPastoraleDescription('');
+    setPastoraleParishId('');
+    setPastoraleError('');
+    setPastoraleEditorOpen(true);
   }
 
   function closeEditor() {
@@ -293,7 +327,10 @@ export default function AdminPage() {
       location: String(data.get('location') ?? ''),
       startsAt: new Date(String(data.get('startsAt') ?? '')).toISOString(),
       endsAt: String(data.get('endsAt') ?? '') ? new Date(String(data.get('endsAt'))).toISOString() : null,
-      allDay: data.get('allDay') === 'on'
+      allDay: data.get('allDay') === 'on',
+      isWeeklyRecurring: data.get('isWeeklyRecurring') === 'on',
+      timeZoneId: String(data.get('timeZoneId') ?? 'Europe/Brussels'),
+      recurrenceEndDate: String(data.get('recurrenceEndDate') ?? '') || null
     };
 
     try {
@@ -355,6 +392,10 @@ export default function AdminPage() {
   function openCreatePostModal() {
     setEditor({ tab: 'posts', mode: 'create' });
     setEditorError('');
+    setPostType('0');
+    setAddPostToCalendar(false);
+    setRepeatPostWeekly(false);
+    setPostRecurrenceEndDate("");
   }
 
   function getPostTypeValue(type: Post['type'] | string | null | undefined) {
@@ -370,6 +411,10 @@ export default function AdminPage() {
   function openEditPostModal(post: Post) {
     setEditor({ tab: 'posts', mode: 'edit', post });
     setEditorError('');
+    setPostType(getPostTypeValue(post.type));
+    setAddPostToCalendar(Boolean(post.isInCalendar));
+    setRepeatPostWeekly(Boolean(post.isWeeklyRecurring));
+    setPostRecurrenceEndDate(post.recurrenceEndDate ?? "");
     setTimeout(() => {
       const form = document.querySelector('form[data-post-form]') as HTMLFormElement | null;
       if (!form) return;
@@ -409,11 +454,15 @@ export default function AdminPage() {
   function openCreateEventModal() {
     setEditor({ tab: 'calendar', mode: 'create' });
     setEditorError('');
+    setRepeatCalendarWeekly(false);
+    setCalendarRecurrenceEndDate("");
   }
 
   function openEditEventModal(event: CalendarItem) {
     setEditor({ tab: 'calendar', mode: 'edit', event });
     setEditorError('');
+    setRepeatCalendarWeekly(Boolean(event.isWeeklyRecurring));
+    setCalendarRecurrenceEndDate(event.recurrenceEndDate ?? "");
     setTimeout(() => {
       const form = document.querySelector('form[data-event-form]') as HTMLFormElement | null;
       if (!form) return;
@@ -452,7 +501,7 @@ export default function AdminPage() {
             <label>
               Associer à une paroisse
               <select value={albumFormParishId} onChange={(event) => setAlbumFormParishId(event.target.value)}>
-                <option value="all">Toute l’unité pastorale</option>
+                {access?.role !== "ParishManager" && <option value="all">Toute l’unité pastorale</option>}
                 {parishes.map((parish) => (
                   <option key={parish.id} value={parish.id}>
                     {parish.name}
@@ -486,7 +535,7 @@ export default function AdminPage() {
           <form className="stack" data-post-form onSubmit={handleSubmitPost}>
             <label>
               Type
-              <select name="Type" defaultValue={getPostTypeValue(editor.post?.type)}>
+              <select name="Type" value={postType} onChange={(event) => setPostType(event.target.value)}>
                 <option value="0">Actualité</option>
                 <option value="1">Événement</option>
                 <option value="2">Document</option>
@@ -494,8 +543,12 @@ export default function AdminPage() {
             </label>
             <label>
               Paroisse
-              <select name="ParishId" defaultValue={editor.post?.parishId ? String(editor.post.parishId) : ''}>
-                <option value="">Toute l’unité</option>
+              <select
+                name="ParishId"
+                defaultValue={editor.post?.parishId ? String(editor.post.parishId) : ''}
+                required={postType === '1' && addPostToCalendar}
+              >
+                {access?.role !== "ParishManager" && <option value="">Toute l’unité</option>}
                 {parishes.map((parish) => (
                   <option key={parish.id} value={parish.id}>
                     {parish.name}
@@ -513,8 +566,54 @@ export default function AdminPage() {
             </label>
             <label>
               Date de l’événement
-              <input name="EventStartsAt" type="datetime-local" defaultValue={toLocalDateTimeInput(editor.post?.eventStartsAt)} />
+              <input
+                name="EventStartsAt"
+                type="datetime-local"
+                defaultValue={toLocalDateTimeInput(editor.post?.eventStartsAt)}
+                required={postType === '1' && addPostToCalendar}
+              />
             </label>
+            {postType === '1' && (
+              <>
+                <label className="checkbox-row">
+                  <input
+                    name="AddToCalendar"
+                    type="checkbox"
+                    value="true"
+                    checked={addPostToCalendar}
+                    onChange={(event) => setAddPostToCalendar(event.target.checked)}
+                  />
+                  Ajouter aussi au calendrier
+                </label>
+                {addPostToCalendar && (
+                  <>
+                    <label className="checkbox-row">
+                      <input
+                        name="RepeatWeekly"
+                        type="checkbox"
+                        value="true"
+                        checked={repeatPostWeekly}
+                        onChange={(event) => setRepeatPostWeekly(event.target.checked)}
+                      />
+                      Répéter chaque semaine
+                    </label>
+                    {repeatPostWeekly && (
+                      <label>
+                        Répéter jusqu’au
+                        <input
+                          name="RecurrenceEndDate"
+                          type="date"
+                          value={postRecurrenceEndDate}
+                          onChange={(event) => setPostRecurrenceEndDate(event.target.value)}
+                          required
+                        />
+                      </label>
+                    )}
+                    {repeatPostWeekly && <p className="meta">La modification ou la suppression s’appliquera à toute la série.</p>}
+                  </>
+                )}
+              </>
+            )}
             <label>
               Image de couverture
               <input name="Cover" type="file" accept="image/*" />
@@ -551,8 +650,8 @@ export default function AdminPage() {
           <form className="stack" data-photo-form onSubmit={handleSubmitPhoto}>
             <label>
               Paroisse
-              <select name="ParishId" defaultValue={editor.photo?.parishId ? String(editor.photo.parishId) : ''}>
-                <option value="">Toute l’unité</option>
+              <select name="ParishId" defaultValue={editor.photo?.parishId ? String(editor.photo.parishId) : access?.role === "ParishManager" ? String(access.parishes[0]?.id ?? "") : ''}>
+                {access?.role !== "ParishManager" && <option value="">Toute l’unité</option>}
                 {parishes.map((parish) => (
                   <option key={parish.id} value={parish.id}>
                     {parish.name}
@@ -642,6 +741,29 @@ export default function AdminPage() {
             <label className="checkbox-row">
               <input name="allDay" type="checkbox" defaultChecked={Boolean(editor.event?.allDay)} /> Toute la journée
             </label>
+            <label className="checkbox-row">
+              <input
+                name="isWeeklyRecurring"
+                type="checkbox"
+                checked={repeatCalendarWeekly}
+                onChange={(event) => setRepeatCalendarWeekly(event.target.checked)}
+              />
+              Répéter chaque semaine
+            </label>
+            {repeatCalendarWeekly && (
+              <label>
+                Répéter jusqu’au
+                <input
+                  name="recurrenceEndDate"
+                  type="date"
+                  value={calendarRecurrenceEndDate}
+                  onChange={(event) => setCalendarRecurrenceEndDate(event.target.value)}
+                  required
+                />
+              </label>
+            )}
+            <input type="hidden" name="timeZoneId" value={editor.event?.timeZoneId ?? 'Europe/Brussels'} />
+            {repeatCalendarWeekly && <p className="meta">La modification ou la suppression s’appliquera à toute la série.</p>}
             <div className="modal-actions">
               <button type="button" onClick={closeEditor}>Annuler</button>
               <button className="primary" type="submit">
@@ -654,16 +776,69 @@ export default function AdminPage() {
     );
   }
 
+  function renderPastoraleModal() {
+    if (!pastoraleEditorOpen) return null;
+
+    return (
+      <div className="modal-backdrop" onClick={cancelPastoraleEdit}>
+        <div className="modal-card" onClick={(event) => event.stopPropagation()}>
+          <div className="modal-header">
+            <h3>{editingPastorale ? 'Modifier une activité pastorale' : 'Ajouter une activité pastorale'}</h3>
+            <button type="button" className="close-button" onClick={cancelPastoraleEdit}>×</button>
+          </div>
+
+          {pastoraleError && <p className="modal-error">{pastoraleError}</p>}
+
+          <form className="stack pastorale-admin-form" onSubmit={handleSubmitPastorale}>
+            <label>
+              Nom
+              <input
+                value={pastoraleName}
+                onChange={(event) => setPastoraleName(event.target.value)}
+                maxLength={200}
+                required
+              />
+            </label>
+            <label>
+              Description
+              <textarea
+                value={pastoraleDescription}
+                onChange={(event) => setPastoraleDescription(event.target.value)}
+                maxLength={4000}
+                rows={4}
+                required
+              />
+            </label>
+            <label>
+              Paroisse
+              <select
+                value={pastoraleParishId}
+                onChange={(event) => setPastoraleParishId(event.target.value)}
+                required
+              >
+                <option value="">Choisir une paroisse</option>
+                {parishes.map((parish) => (
+                  <option key={parish.id} value={parish.id}>{parish.name}</option>
+                ))}
+              </select>
+            </label>
+            <div className="modal-actions">
+              <button type="button" onClick={cancelPastoraleEdit}>Annuler</button>
+              <button type="submit" className="primary">
+                {editingPastorale ? 'Enregistrer les modifications' : 'Publier l’activité'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <>
       <h1>Administration</h1>
       <p>
-        <button
-          onClick={() => {
-            setToken(null);
-            window.location.href = '/';
-          }}
-        >
+        <button onClick={onLogout}>
           Déconnexion
         </button>
       </p>
@@ -702,6 +877,7 @@ export default function AdminPage() {
       {renderPostModal()}
       {renderPhotoModal()}
       {renderCalendarModal()}
+      {renderPastoraleModal()}
 
       <div className="admin-tabs" role="tablist" aria-label="Catégories d’administration">
         <button
@@ -749,65 +925,33 @@ export default function AdminPage() {
         >
           Pastorale
         </button>
+        {access?.role === "SuperAdmin" && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "users"}
+            className={activeTab === "users" ? "active" : ""}
+            onClick={() => setActiveTab("users")}
+          >
+            Utilisateurs
+          </button>
+        )}
       </div>
 
-      <div className="admin-panel">
+      <div className="admin-panel" id="admin-panel" role="tabpanel">
+        {activeTab === "users" && access?.role === "SuperAdmin" && <PublisherAccountsPanel />}
         {activeTab === 'pastorale' && (
           <section className="stack card admin-section">
             <div className="admin-toolbar">
-              <h2>{editingPastorale ? 'Modifier une activité pastorale' : 'Ajouter une activité pastorale'}</h2>
+              <h2>Activités pastorales</h2>
+              <button type="button" className="primary" onClick={createPastorale}>Ajouter une activité</button>
             </div>
 
-            {pastoraleError && <p className="modal-error">{pastoraleError}</p>}
-
-            <form className="stack pastorale-admin-form" onSubmit={handleSubmitPastorale}>
-              <label>
-                Nom
-                <input
-                  value={pastoraleName}
-                  onChange={(event) => setPastoraleName(event.target.value)}
-                  maxLength={200}
-                  required
-                />
-              </label>
-              <label>
-                Description
-                <textarea
-                  value={pastoraleDescription}
-                  onChange={(event) => setPastoraleDescription(event.target.value)}
-                  maxLength={4000}
-                  rows={4}
-                  required
-                />
-              </label>
-              <label>
-                Paroisse
-                <select
-                  value={pastoraleParishId}
-                  onChange={(event) => setPastoraleParishId(event.target.value)}
-                  required
-                >
-                  <option value="">Choisir une paroisse</option>
-                  {parishes.map((parish) => (
-                    <option key={parish.id} value={parish.id}>{parish.name}</option>
-                  ))}
-                </select>
-              </label>
-              <div className="modal-actions">
-                {editingPastorale && <button type="button" onClick={cancelPastoraleEdit}>Annuler</button>}
-                <button type="submit" className="primary">
-                  {editingPastorale ? 'Enregistrer les modifications' : 'Publier l’activité'}
-                </button>
-              </div>
-            </form>
-
             <div className="admin-list">
-              <h3>Activités publiées</h3>
               {pastoraleActivities.map((activity) => (
-                <div key={activity.id} className="admin-item">
+                <div key={activity.id} className="admin-item admin-item-pastorale">
                   <div>
                     <strong>{activity.name}</strong>
-                    <div className="meta">{activity.description}</div>
                     <div className="meta">{activity.parishName}</div>
                   </div>
                   <div className="admin-actions">
@@ -1006,11 +1150,17 @@ export default function AdminPage() {
             <div className="admin-list">
               {filteredEvents.map((event) => (
                 <div key={event.id} className="admin-item admin-item-event">
-                  <div>
-                    <strong>{event.title}</strong>
-                    <div className="meta">{event.description || 'Aucune description'}</div>
-                    <div className="meta">
-                      {event.parish?.name ?? 'Paroisse'} · {new Date(event.startsAt).toLocaleString('fr')}
+                  <div className="admin-event-content">
+                    {event.coverImagePath && (
+                      <img className="admin-event-image" src={assetUrl(event.coverImagePath)} alt="" />
+                    )}
+                    <div>
+                      <strong>{event.title}</strong>
+                      <div className="meta">{event.description || 'Aucune description'}</div>
+                      <div className="meta">
+                        {event.parish?.name ?? 'Paroisse'} · {new Date(event.startsAt).toLocaleString('fr')}
+                        {event.isWeeklyRecurring && ' · Chaque semaine'}
+                      </div>
                     </div>
                   </div>
                   <div className="admin-actions">

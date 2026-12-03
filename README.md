@@ -6,7 +6,9 @@ Site web pour une unité pastorale composée de cinq paroisses : photos, actuali
 
 - **React + Vite** (`src/web`) : site public et panneau `/admin`.
 - **ASP.NET Core 9** (`src/UnidadPastoral.Api`) : API REST, authentification JWT et fichiers envoyés.
-- **SQLite** : base de données `unidad-pastoral.db` créée au démarrage de l’API.
+- **PostgreSQL sur Neon** : base de données de l’API, utilisée en développement comme en production.
+
+Le résumé des choix techniques et fonctionnels est dans [DECISIONES.md](./DECISIONES.md).
 
 Les paroisses d’exemple sont chargées dans `src/UnidadPastoral.Api/Data/DbSeeder.cs`. C’est l’emplacement idéal pour les premières modifications : noms réels, adresses et horaires des messes.
 
@@ -14,12 +16,27 @@ Les paroisses d’exemple sont chargées dans `src/UnidadPastoral.Api/Data/DbSee
 
 Vous devez disposer du [.NET 9 SDK](https://dotnet.microsoft.com/download) et de [Node.js LTS](https://nodejs.org/).
 
-Terminal 1 — API :
+Terminal 1 — API, depuis la racine du dépôt :
 
 ```powershell
-cd src/UnidadPastoral.Api
-dotnet run --launch-profile http
+& "$env:APPDATA\npm\neon.cmd" checkout development --no-env-pull
+& "$env:APPDATA\npm\neon.cmd" env pull --service postgres --service object-storage --file .env.development.local
+dotnet user-secrets set "NEON_BRANCH" "development" --project src/UnidadPastoral.Api
+dotnet user-secrets set "DATABASE_URL" "<valeur DATABASE_URL de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "DATABASE_URL_UNPOOLED" "<valeur DATABASE_URL_UNPOOLED de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "AWS_ACCESS_KEY_ID" "<valeur AWS_ACCESS_KEY_ID de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "AWS_SECRET_ACCESS_KEY" "<valeur AWS_SECRET_ACCESS_KEY de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "AWS_ENDPOINT_URL_S3" "<valeur AWS_ENDPOINT_URL_S3 de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "AWS_REGION" "<valeur AWS_REGION de .env.development.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "Auth0:Domain" "<valeur VITE_AUTH0_DOMAIN de src/web/.env.local>" --project src/UnidadPastoral.Api
+dotnet user-secrets set "Auth0:Audience" "<valeur VITE_AUTH0_AUDIENCE de src/web/.env.local>" --project src/UnidadPastoral.Api
+Remove-Item -LiteralPath .env.development.local
+dotnet run --project src/UnidadPastoral.Api --launch-profile http
 ```
+
+La branche Neon `development` est une branche isolée de `production` : les migrations, modifications de données et fichiers envoyés depuis l’ordinateur restent sur `development`. Le fichier `.env.development.local`, ignoré par Git, reçoit uniquement les connexions et les identifiants de cette branche. L’API prend les paramètres Auth0 dans les User Secrets. Elle ne lit pas le `.env.local` à la racine, qui peut contenir des identifiants d’une autre branche.
+
+Le projet est déjà configuré pour les User Secrets .NET. Exécutez `neon env pull` et les commandes `dotnet user-secrets set` une seule fois, puis répétez-les si les identifiants changent. Supprimez le fichier d’environnement temporaire après la copie. Les secrets restent sur cet ordinateur et ne sont pas ajoutés à Git. L’API refuse de démarrer en environnement `Development` si `NEON_BRANCH` est absent ou vaut `production`. Elle applique les migrations au démarrage avec `DATABASE_URL_UNPOOLED`. Ne définissez pas `Demo__ImportSnapshot=true` sur cette branche déjà peuplée.
 
 L’API est accessible à l’adresse `http://localhost:5214`.
 
@@ -33,8 +50,11 @@ npm run dev
 
 Ouvrez `http://localhost:5173`.
 
-Panneau de publication : `/admin`  
-Utilisateur initial : `admin` / `CambiaEsto1`
+Panneau de publication : `/admin`. Auth0 vérifie l’identité et attribue le rôle global SuperAdmin ; Neon conserve l’état des comptes éditeurs et les paroisses autorisées aux gestionnaires. L’onglet « Utilisateurs », visible uniquement pour les SuperAdmins, permet de rechercher les comptes, approuver ou suspendre les gestionnaires et leur attribuer une ou plusieurs paroisses. Après sa première connexion, un nouvel utilisateur sans permission SuperAdmin apparaît avec l’état « en attente ». Les gestionnaires ne voient et ne modifient que le contenu de leurs paroisses ; l’API vérifie également ces droits côté serveur.
+
+Pour attribuer le premier rôle SuperAdmin, configurez l’API Auth0 comme décrit dans la section d’authentification ci-dessous, puis attribuez le rôle Auth0 `SuperAdmin` au compte Google choisi. Déconnectez-vous puis reconnectez-vous à `/admin` pour obtenir un nouveau jeton d’accès. L’application reconnaît la permission signée par Auth0 et active automatiquement le compte. Pour retirer l’accès global, retirez ce rôle dans Auth0 ; les rôles globaux ne sont pas modifiables depuis l’interface de l’application.
+
+Pour la première configuration, copiez `src/web/.env.example` vers `src/web/.env.local`, puis renseignez `VITE_AUTH0_DOMAIN`, `VITE_AUTH0_CLIENT_ID` et `VITE_AUTH0_AUDIENCE`. Dans le Dashboard Auth0, autorisez `http://localhost:5173` dans **Allowed Callback URLs**, **Allowed Logout URLs** et **Allowed Web Origins**. L’identifiant d’API doit correspondre à `VITE_AUTH0_AUDIENCE` et `Auth0__Audience`. Le fichier `.env.local` est ignoré par Git ; ne publiez jamais de secrets ni d’URL de connexion.
 
 Vite redirige `/api` et `/uploads` vers l’API, afin que les photos et les documents soient visibles depuis la même origine.
 
@@ -48,9 +68,20 @@ Le site peut être hébergé sur Vercel et l’API sur Render. Il n’est pas n�
 2. Dans le tableau de bord du projet, ouvrez **Connect** et récupérez les deux chaînes de connexion :
    - La chaîne **pooled** (hôte contenant `-pooler`) pour `DATABASE_URL`, utilisée par l’API pour ses requêtes.
    - La chaîne **directe** (hôte sans `-pooler`) pour `DATABASE_URL_UNPOOLED`, utilisée pour les migrations.
-3. Dans Render, ajoutez ces deux valeurs comme variables d’environnement et définissez `Database__Provider` sur `PostgreSql`. Ne publiez pas les chaînes de connexion dans le dépôt : elles contiennent les identifiants de la base.
+3. Dans Render, ajoutez ces deux valeurs comme variables d’environnement. Ne publiez pas les chaînes de connexion dans le dépôt : elles contiennent les identifiants de la base.
 
-Au démarrage, l’API applique automatiquement les migrations PostgreSQL en attente avec la connexion directe, puis crée les données initiales (paroisses et administrateur) si nécessaire. Aucune commande SQL manuelle n’est requise pour initialiser le schéma.
+Au démarrage, l’API applique automatiquement les migrations PostgreSQL en attente avec la connexion directe, puis crée les données initiales si nécessaire. Aucune commande SQL manuelle n’est requise pour initialiser le schéma.
+
+### Authentification Auth0 pour la publication
+
+Le site public reste accessible sans connexion. Auth0 protège le panneau de publication et les opérations d’écriture de l’API.
+
+1. Dans le [Dashboard Auth0](https://manage.auth0.com/), créez une application **Single Page Application** et une API. Choisissez un identifiant d’API, par exemple `https://unidad-pastoral-api`, avec l’algorithme de signature `RS256`.
+2. Dans les paramètres de l’API, activez **Enable RBAC** et **Add Permissions in the Access Token**. Ajoutez la permission `manage:publisher-accounts`.
+3. Créez le rôle Auth0 `SuperAdmin`, accordez-lui la permission `manage:publisher-accounts`, puis attribuez ce rôle uniquement aux comptes qui doivent avoir les droits globaux. L’API reconnaît le SuperAdmin à partir de la permission présente dans le jeton d’accès signé par Auth0. Les gestionnaires de paroisse ne nécessitent pas de rôle Auth0 : ils sont approuvés et affectés à des paroisses dans l’application.
+4. Autorisez l’application SPA à accéder à l’API. Si **Within user-delegated access** est réglé sur **Per-app authorization**, ajoutez la SPA aux applications autorisées ; sinon Auth0 peut renvoyer `Client is not authorized to access resource server`.
+5. Dans les paramètres de l’application Auth0, autorisez les URL de retour `http://localhost:5173` et `https://<domaine-vercel>` (sans chemin). Ajoutez ces mêmes origines dans **Allowed Logout URLs** et **Allowed Web Origins**. Le SDK revient à la racine du site puis restaure `/admin`.
+6. Configurez les variables ci-dessous dans Vercel et Render. Le **Domain** est le domaine du tenant Auth0 ; l’**Audience** est l’identifiant de l’API. Le Client ID est public. Aucun client secret Auth0 ne doit être ajouté au site web.
 
 ### Photos et documents envoyés
 
@@ -71,11 +102,9 @@ L’API enregistre les fichiers dans le bucket et les sert via les chemins `/upl
 
 | Variable | Valeur |
 | --- | --- |
-| `Jwt__Key` | Secret aléatoire d’au moins 32 caractères |
-| `Admin__Username` | Nom d’utilisateur de l’administrateur |
-| `Admin__InitialPassword` | Mot de passe initial unique et sécurisé |
+| `Auth0__Domain` | Domaine du tenant Auth0, par exemple `mon-tenant.eu.auth0.com` |
+| `Auth0__Audience` | Identifiant de l’API Auth0, par exemple `https://unidad-pastoral-api` |
 | `Cors__AllowedOrigins` | URL Vercel, par exemple `https://unidad-pastoral.vercel.app` |
-| `Database__Provider` | `PostgreSql` pour la production avec Neon ; `Sqlite` est conservé en local |
 | `DATABASE_URL` | Chaîne de connexion Neon avec pool pour les requêtes de l’API |
 | `DATABASE_URL_UNPOOLED` | Chaîne de connexion directe Neon pour appliquer les migrations |
 | `AWS_ACCESS_KEY_ID` | Identifiant de stockage d’objets généré par Neon |
@@ -86,7 +115,7 @@ L’API enregistre les fichiers dans le bucket et les sert via les chemins `/upl
 
 4. Lancez le déploiement, puis copiez l’URL attribuée par Render à l’API, par exemple `https://unidad-pastoral-api.onrender.com`.
 
-Au démarrage, l’API applique `InitialPostgres`. Avec `Demo__ImportSnapshot=true`, si la base PostgreSQL est vide, elle importe les paroisses, publications, événements, albums, photos et activités pastorales, puis copie les fichiers dans le bucket `assets`. Les utilisateurs et les hachages ne sont pas importés : l’administrateur est créé à partir de `Admin__Username` et `Admin__InitialPassword`. Vérifiez le site, puis désactivez l’option.
+Au démarrage, l’API applique `InitialPostgres`. Avec `Demo__ImportSnapshot=true`, si la base PostgreSQL est vide, elle importe les paroisses, publications, événements, albums, photos et activités pastorales, puis copie les fichiers dans le bucket `assets`. Les utilisateurs et les hachages ne sont pas importés : l’identité et le rôle SuperAdmin sont gérés dans Auth0 ; l’état des comptes et les affectations aux paroisses sont conservés dans Neon. Vérifiez le site, puis désactivez l’option.
 
 ### Site web sur Vercel
 
@@ -97,14 +126,17 @@ Au démarrage, l’API applique `InitialPostgres`. Avec `Demo__ImportSnapshot=tr
 | Variable | Valeur |
 | --- | --- |
 | `VITE_API_URL` | URL de l’API sur Render, sans barre oblique finale |
+| `VITE_AUTH0_DOMAIN` | Domaine du tenant Auth0 |
+| `VITE_AUTH0_CLIENT_ID` | Client ID de l’application Single Page Application |
+| `VITE_AUTH0_AUDIENCE` | Identifiant de l’API Auth0 |
 
 4. Lancez le déploiement. Si Vercel attribue une URL différente de celle indiquée dans `Cors__AllowedOrigins`, mettez cette variable à jour dans Render puis redémarrez l’API.
 
 ### Limites de la démonstration gratuite
 
 - Render peut suspendre l’API après 15 minutes sans visite ; la première requête suivante peut prendre environ une minute.
-- Avec `Demo__RestoreOnStartup=true`, chaque démarrage restaure `src/UnidadPastoral.Api/demo-data/unidad-pastoral.db` ainsi que ses fichiers envoyés. L’instantané contient le contenu local empaqueté, mais aucun utilisateur ni aucun hachage de mot de passe : l’administrateur est créé à partir de `Admin__Username` et `Admin__InitialPassword`.
-- Les modifications effectuées depuis le panneau de démonstration ne mettent pas à jour l’instantané ; au redémarrage, le contenu empaqueté est rétabli. Pour modifier la base initiale, mettez à jour les fichiers de `demo-data`, créez un commit et redéployez.
+- `Demo__ImportSnapshot=true` importe `src/UnidadPastoral.Api/demo-data/snapshot.json` et les fichiers associés une seule fois, uniquement si la base Neon est vide. Après vérification, remettez l’option à `false`. Les données restent dans Neon après le redémarrage de Render.
+- L’instantané ne remplace pas une base déjà remplie. Pour changer le contenu initial, modifiez les données depuis le panneau ou utilisez une nouvelle branche Neon vide avant l’importation.
 - Le plan Hobby de Vercel est destiné aux projets personnels et non commerciaux. Consultez ses conditions pour un site institutionnel ; vous pouvez aussi héberger le site statique sur Render.
 
 ## GitHub

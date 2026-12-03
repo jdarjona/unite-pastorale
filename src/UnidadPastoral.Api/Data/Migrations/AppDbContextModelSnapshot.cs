@@ -64,6 +64,9 @@ namespace UnidadPastoral.Api.Data.Migrations
                     b.Property<DateTime?>("EndsAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("IsWeeklyRecurring")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Location")
                         .IsRequired()
                         .HasColumnType("text");
@@ -71,8 +74,21 @@ namespace UnidadPastoral.Api.Data.Migrations
                     b.Property<int>("ParishId")
                         .HasColumnType("integer");
 
+                    b.Property<int?>("PostId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("RecurrenceEndDate")
+                        .HasColumnType("date");
+
                     b.Property<DateTime>("StartsAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TimeZoneId")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasDefaultValue("Europe/Brussels");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -81,6 +97,9 @@ namespace UnidadPastoral.Api.Data.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("ParishId");
+
+                    b.HasIndex("PostId")
+                        .IsUnique();
 
                     b.ToTable("CalendarEvents");
                 });
@@ -272,6 +291,65 @@ namespace UnidadPastoral.Api.Data.Migrations
                     b.ToTable("Posts");
                 });
 
+            modelBuilder.Entity("UnidadPastoral.Api.Models.PublisherAccount", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Auth0Subject")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("character varying(255)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("DisplayName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(320)
+                        .HasColumnType("character varying(320)");
+
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Auth0Subject")
+                        .IsUnique();
+
+                    b.ToTable("PublisherAccounts");
+                });
+
+            modelBuilder.Entity("UnidadPastoral.Api.Models.PublisherParishAssignment", b =>
+                {
+                    b.Property<int>("PublisherAccountId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ParishId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("PublisherAccountId", "ParishId");
+
+                    b.HasIndex("ParishId");
+
+                    b.ToTable("PublisherParishAssignments");
+                });
+
             modelBuilder.Entity("UnidadPastoral.Api.Models.CalendarEvent", b =>
                 {
                     b.HasOne("UnidadPastoral.Api.Models.Parish", "Parish")
@@ -279,6 +357,11 @@ namespace UnidadPastoral.Api.Data.Migrations
                         .HasForeignKey("ParishId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("UnidadPastoral.Api.Models.Post", null)
+                        .WithOne()
+                        .HasForeignKey("UnidadPastoral.Api.Models.CalendarEvent", "PostId")
+                        .OnDelete(DeleteBehavior.Cascade);
 
                     b.Navigation("Parish");
                 });
@@ -327,6 +410,25 @@ namespace UnidadPastoral.Api.Data.Migrations
                     b.Navigation("Parish");
                 });
 
+            modelBuilder.Entity("UnidadPastoral.Api.Models.PublisherParishAssignment", b =>
+                {
+                    b.HasOne("UnidadPastoral.Api.Models.Parish", "Parish")
+                        .WithMany()
+                        .HasForeignKey("ParishId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("UnidadPastoral.Api.Models.PublisherAccount", "PublisherAccount")
+                        .WithMany("ParishAssignments")
+                        .HasForeignKey("PublisherAccountId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Parish");
+
+                    b.Navigation("PublisherAccount");
+                });
+
             modelBuilder.Entity("UnidadPastoral.Api.Models.Parish", b =>
                 {
                     b.Navigation("Albums");
@@ -341,6 +443,11 @@ namespace UnidadPastoral.Api.Data.Migrations
             modelBuilder.Entity("UnidadPastoral.Api.Models.PhotoAlbum", b =>
                 {
                     b.Navigation("Photos");
+                });
+
+            modelBuilder.Entity("UnidadPastoral.Api.Models.PublisherAccount", b =>
+                {
+                    b.Navigation("ParishAssignments");
                 });
 #pragma warning restore 612, 618
         }

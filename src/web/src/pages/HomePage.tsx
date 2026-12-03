@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { api } from "../api";
+import { api, assetUrl } from "../api";
 import type { CalendarItem, Post } from "../types";
 
 const upSites = [
@@ -14,7 +14,11 @@ export default function HomePage() {
 
   useEffect(() => {
     api<Post[]>("/api/posts?type=News").then((items) => setPosts(items.slice(0, 4)));
-    api<CalendarItem[]>("/api/calendar").then(setEvents);
+    const from = new Date();
+    const to = new Date(from);
+    to.setMonth(to.getMonth() + 6);
+    const params = new URLSearchParams({ from: from.toISOString(), to: to.toISOString() });
+    api<CalendarItem[]>(`/api/calendar?${params}`).then(setEvents);
   }, []);
 
   const agenda = useMemo(
@@ -36,8 +40,8 @@ export default function HomePage() {
           <h1>Une seule paroisse, plusieurs communautés.</h1>
           <p>
             Bienvenue sur le site de l’Unité pastorale. Retrouvez les annonces, les célébrations,
-            les activités, les photos et les informations des communautés de Saint-Nicolas,
-            Saint-Hubert, Notre-Dame des Pauvres, Saint-François de Sales et Saint-Gilles.
+            les activités, les photos et les informations des communautés de Notre-Dame des Pauvres,
+            Saint-François de Sales, Saint-Gilles, Saint-Hubert et Saint-Nicolas.
           </p>
           <div className="cta-row">
             <Link to="/actualites" className="button primary">Voir les actualités</Link>
@@ -53,16 +57,21 @@ export default function HomePage() {
           <div className="agenda-scroll">
             {agenda.length === 0 && <p className="meta">Aucun événement à venir pour le moment.</p>}
             {agenda.map((event) => (
-              <div key={event.id} className="agenda-item">
+              <div key={`${event.id}-${event.startsAt}`} className="agenda-item">
                 <span className="agenda-date">
                   {new Date(event.startsAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}
                 </span>
-                <div>
-                  <strong>{event.title}</strong>
-                  <p className="meta">
-                    {event.allDay ? "Toute la journée" : new Date(event.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
-                    {event.location ? ` · ${event.location}` : " · Lieu à préciser"}
-                  </p>
+                <div className="agenda-event-content">
+                  {event.coverImagePath && (
+                    <img className="agenda-event-image" src={assetUrl(event.coverImagePath)} alt="" />
+                  )}
+                  <div>
+                    <strong>{event.title}</strong>
+                    <p className="meta">
+                      {event.allDay ? "Toute la journée" : new Date(event.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}
+                      {event.location ? ` · ${event.location}` : " · Lieu à préciser"}
+                    </p>
+                  </div>
                 </div>
               </div>
             ))}

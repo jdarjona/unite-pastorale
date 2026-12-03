@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
+import { sortParishes } from "../parishSorting";
 import type { Parish } from "../types";
 
 const parishImages: Record<string, string> = {
@@ -15,7 +16,7 @@ export default function ParishesPage() {
   const [parishes, setParishes] = useState<Parish[]>([]);
 
   useEffect(() => {
-    api<Parish[]>("/api/parishes").then(setParishes);
+    api<Parish[]>("/api/parishes").then((items) => setParishes(sortParishes(items)));
   }, []);
 
   return (

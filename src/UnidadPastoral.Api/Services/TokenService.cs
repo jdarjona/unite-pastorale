@@ -17,7 +17,12 @@ public class TokenService(IConfiguration configuration)
         var token = new JwtSecurityToken(
             issuer: configuration["Jwt:Issuer"] ?? "unidad-pastoral",
             audience: configuration["Jwt:Audience"] ?? "unidad-pastoral",
-            claims: [new Claim(ClaimTypes.Name, username), new Claim(ClaimTypes.Role, "Admin")],
+            claims:
+            [
+                new Claim(ClaimTypes.Name, username),
+                new Claim(ClaimTypes.Role, "Admin"),
+                new Claim("scope", AuthorizationPolicies.PublishContentScope)
+            ],
             expires: DateTime.UtcNow.AddHours(12),
             signingCredentials: credentials);
 

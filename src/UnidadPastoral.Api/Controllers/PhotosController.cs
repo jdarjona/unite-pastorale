@@ -9,7 +9,10 @@ namespace UnidadPastoral.Api.Controllers;
 
 [ApiController]
 [Route("api/photos")]
-public class PhotosController(AppDbContext db, UploadService uploads) : ControllerBase
+public class PhotosController(
+    AppDbContext db,
+    UploadService uploads,
+    IPublisherAccessService publisherAccess) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int? parishId, [FromQuery] int? albumId)
@@ -31,21 +34,39 @@ public class PhotosController(AppDbContext db, UploadService uploads) : Controll
 
     [Authorize]
     [HttpPost]
-    public async Task<IActionResult> Create([FromForm] PhotoForm form)
+    public async Task<IActionResult> Create([FromForm] PhotoForm form, CancellationToken cancellationToken)
     {
         if (form.File is null)
         {
             return BadRequest("Falta el archivo de la foto.");
         }
 
-        if (form.AlbumId is not null && !await db.PhotoAlbums.AnyAsync(a => a.Id == form.AlbumId))
+        PhotoAlbum? album = null;
+        if (form.AlbumId is not null)
         {
-            return BadRequest("Album introuvable.");
+            album = await db.PhotoAlbums.FindAsync([form.AlbumId.Value], cancellationToken);
+            if (album is null)
+            {
+                return BadRequest("Album introuvable.");
+            }
+        }
+
+        if (album is not null && form.ParishId is not null && album.ParishId != form.ParishId)
+        {
+            return BadRequest("La photo et son album doivent appartenir à la même paroisse.");
+        }
+
+        var parishId = form.ParishId ?? album?.ParishId;
+        if (!await publisherAccess.CanManageParishAsync(User, parishId, cancellationToken) ||
+            (album is not null &&
+             !await publisherAccess.CanManageParishAsync(User, album.ParishId, cancellationToken)))
+        {
+            return Forbid();
         }
 
         var photo = new Photo
         {
-            ParishId = form.ParishId,
+            ParishId = parishId,
             AlbumId = form.AlbumId,
             Title = form.Title ?? form.File.FileName,
             Caption = form.Caption ?? "",
@@ -60,12 +81,22 @@ public class PhotosController(AppDbContext db, UploadService uploads) : Controll
 
     [Authorize]
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var photo = await db.Photos.FindAsync(id);
+        var photo = await db.Photos
+            .Include(item => item.Album)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         if (photo is null)
         {
             return NotFound();
+        }
+
+        var parishId = photo.ParishId ?? photo.Album?.ParishId;
+        if (!await publisherAccess.CanManageParishAsync(User, parishId, cancellationToken) ||
+            (photo.Album is not null &&
+             !await publisherAccess.CanManageParishAsync(User, photo.Album.ParishId, cancellationToken)))
+        {
+            return Forbid();
         }
 
         db.Photos.Remove(photo);

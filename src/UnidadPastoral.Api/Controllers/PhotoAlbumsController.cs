@@ -2,13 +2,14 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using UnidadPastoral.Api.Data;
+using UnidadPastoral.Api.Services;
 using UnidadPastoral.Api.Models;
 
 namespace UnidadPastoral.Api.Controllers;
 
 [ApiController]
 [Route("api/photo-albums")]
-public class PhotoAlbumsController(AppDbContext db) : ControllerBase
+public class PhotoAlbumsController(AppDbContext db, IPublisherAccessService publisherAccess) : ControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] int? parishId)
@@ -26,16 +27,23 @@ public class PhotoAlbumsController(AppDbContext db) : ControllerBase
 
     [Authorize]
     [HttpPost]
-    public async Task<IActionResult> Create([FromBody] PhotoAlbumForm form)
+    public async Task<IActionResult> Create(
+        [FromBody] PhotoAlbumForm form,
+        CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(form.Name))
         {
             return BadRequest("Le nom de l’album est obligatoire.");
         }
 
-        if (form.ParishId is not null && !await db.Parishes.AnyAsync(p => p.Id == form.ParishId))
+        if (form.ParishId is not null && !await db.Parishes.AnyAsync(p => p.Id == form.ParishId, cancellationToken))
         {
             return BadRequest("Paroisse introuvable.");
+        }
+
+        if (!await publisherAccess.CanManageParishAsync(User, form.ParishId, cancellationToken))
+        {
+            return Forbid();
         }
 
         var album = new PhotoAlbum
@@ -52,12 +60,17 @@ public class PhotoAlbumsController(AppDbContext db) : ControllerBase
 
     [Authorize]
     [HttpDelete("{id:int}")]
-    public async Task<IActionResult> Delete(int id)
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
-        var album = await db.PhotoAlbums.FindAsync(id);
+        var album = await db.PhotoAlbums.FindAsync([id], cancellationToken);
         if (album is null)
         {
             return NotFound();
+        }
+
+        if (!await publisherAccess.CanManageParishAsync(User, album.ParishId, cancellationToken))
+        {
+            return Forbid();
         }
 
         db.PhotoAlbums.Remove(album);

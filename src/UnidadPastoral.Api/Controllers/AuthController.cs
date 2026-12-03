@@ -9,11 +9,20 @@ namespace UnidadPastoral.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(AppDbContext db, TokenService tokens) : ControllerBase
+public class AuthController(
+    AppDbContext db,
+    TokenService tokens,
+    IHostEnvironment environment,
+    IConfiguration configuration) : ControllerBase
 {
     [HttpPost("login")]
     public async Task<ActionResult<object>> Login([FromBody] LoginRequest request)
     {
+        if (!environment.IsDevelopment() || !string.IsNullOrWhiteSpace(configuration["Auth0:Domain"]))
+        {
+            return NotFound();
+        }
+
         var user = await db.AdminUsers.FirstOrDefaultAsync(u => u.Username == request.Username);
         if (user is null)
         {

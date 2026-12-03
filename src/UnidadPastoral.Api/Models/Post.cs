@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations.Schema;
+
 namespace UnidadPastoral.Api.Models;
 
 public enum PostType
@@ -18,6 +20,12 @@ public class Post
     public string Body { get; set; } = "";
     public DateTime PublishedAt { get; set; } = DateTime.UtcNow;
     public DateTime? EventStartsAt { get; set; }
+    [NotMapped]
+    public bool IsInCalendar { get; set; }
+    [NotMapped]
+    public bool IsWeeklyRecurring { get; set; }
+    [NotMapped]
+    public DateOnly? RecurrenceEndDate { get; set; }
     public string? CoverImagePath { get; set; }
     public string? AttachmentPath { get; set; }
     public string? AttachmentName { get; set; }

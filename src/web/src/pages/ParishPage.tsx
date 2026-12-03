@@ -21,7 +21,15 @@ export default function ParishPage() {
       api<Post[]>(`/api/posts?parishId=${item.id}`).then(setPosts);
       api<PhotoAlbum[]>(`/api/photo-albums?parishId=${item.id}`).then(setAlbums);
       api<Photo[]>(`/api/photos?parishId=${item.id}`).then(setPhotos);
-      api<CalendarItem[]>(`/api/calendar?parishId=${item.id}`).then(setEvents);
+      const from = new Date();
+      const to = new Date(from);
+      to.setMonth(to.getMonth() + 6);
+      const params = new URLSearchParams({
+        parishId: String(item.id),
+        from: from.toISOString(),
+        to: to.toISOString()
+      });
+      api<CalendarItem[]>(`/api/calendar?${params}`).then(setEvents);
     });
   }, [slug]);
 
@@ -48,9 +56,14 @@ export default function ParishPage() {
       </div>
       <h2>Prochains événements</h2>
       {events.map((event) => (
-        <div key={event.id} className="card" style={{ marginBottom: 8 }}>
-          <strong>{event.title}</strong>
-          <p className="meta">{new Date(event.startsAt).toLocaleString("fr")}</p>
+        <div key={`${event.id}-${event.startsAt}`} className="card parish-event" style={{ marginBottom: 8 }}>
+          {event.coverImagePath && (
+            <img className="parish-event-image" src={assetUrl(event.coverImagePath)} alt="" />
+          )}
+          <div>
+            <strong>{event.title}</strong>
+            <p className="meta">{new Date(event.startsAt).toLocaleString("fr")}</p>
+          </div>
         </div>
       ))}
 

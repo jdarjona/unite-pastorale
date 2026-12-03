@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { api } from "../api";
+import { api, assetUrl } from "../api";
+import { sortParishes } from "../parishSorting";
 import type { CalendarItem, Parish } from "../types";
 
 const weekDays = ["L", "M", "M", "J", "V", "S", "D"];
@@ -13,17 +14,38 @@ export default function CalendarPage() {
 
   useEffect(() => {
     api<Parish[]>("/api/parishes").then((items) => {
-      setParishes(items);
-      if (items[0]) {
-        setParishId(items[0].id);
-      }
+      setParishes(sortParishes(items));
     });
   }, []);
 
   useEffect(() => {
-    const query = parishId === "all" ? "/api/calendar" : `/api/calendar?parishId=${parishId}`;
-    api<CalendarItem[]>(query).then(setEvents);
-  }, [parishId]);
+    const year = cursor.getFullYear();
+    const month = cursor.getMonth();
+    const monthStart = new Date(year, month, 1);
+    const startOffset = (monthStart.getDay() + 6) % 7;
+    const lastDay = new Date(year, month + 1, 0);
+    const endOffset = 6 - ((lastDay.getDay() + 6) % 7);
+    const rangeStart = new Date(year, month, 1 - startOffset);
+    const rangeEndDay = new Date(year, month, lastDay.getDate() + endOffset);
+    const rangeEnd = new Date(
+      rangeEndDay.getFullYear(),
+      rangeEndDay.getMonth(),
+      rangeEndDay.getDate(),
+      23,
+      59,
+      59,
+      999
+    );
+    const params = new URLSearchParams({
+      from: rangeStart.toISOString(),
+      to: rangeEnd.toISOString()
+    });
+    if (parishId !== "all") {
+      params.set("parishId", String(parishId));
+    }
+
+    api<CalendarItem[]>(`/api/calendar?${params}`).then(setEvents);
+  }, [parishId, cursor]);
 
   const cells = useMemo(() => {
     const year = cursor.getFullYear();
@@ -51,6 +73,9 @@ export default function CalendarPage() {
     <>
       <h1>Calendrier par paroisse</h1>
       <div className="filters">
+        <button className={parishId === "all" ? "active" : ""} onClick={() => setParishId("all")}>
+          Toutes
+        </button>
         {parishes.map((parish) => (
           <button
             key={parish.id}
@@ -60,9 +85,6 @@ export default function CalendarPage() {
             {parish.name}
           </button>
         ))}
-        <button className={parishId === "all" ? "active" : ""} onClick={() => setParishId("all")}>
-          Toutes
-        </button>
       </div>
       <p>
         <button onClick={() => setCursor(new Date(cursor.getFullYear(), cursor.getMonth() - 1, 1))}>←</button>{" "}
@@ -95,15 +117,22 @@ export default function CalendarPage() {
               <strong>{cell.date.getDate()}</strong>
               {dayEvents.map((event) => (
                 <button
-                  key={event.id}
+                  key={`${event.id}-${event.startsAt}`}
                   type="button"
                   className="event-chip"
                   title={`${event.title} · ${event.location || "Lieu non précisé"}`}
                   onClick={() => setSelectedEvent(event)}
                 >
-                  <strong>{event.allDay ? "Toute la journée" : new Date(event.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</strong>
-                  <span className="event-chip-title">{event.title}</span>
-                  {event.location && <span className="event-chip-location">{event.location}</span>}
+                  <span className="event-chip-content">
+                    {event.coverImagePath && (
+                      <img className="event-chip-image" src={assetUrl(event.coverImagePath)} alt="" />
+                    )}
+                    <span className="event-chip-copy">
+                      <strong>{event.allDay ? "Toute la journée" : new Date(event.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</strong>
+                      <span className="event-chip-title">{event.title}</span>
+                      {event.location && <span className="event-chip-location">{event.location}</span>}
+                    </span>
+                  </span>
                 </button>
               ))}
             </div>
@@ -130,6 +159,9 @@ export default function CalendarPage() {
             </button>
             <p className="kicker">{selectedEvent.parish?.name ?? "Unité pastorale"}</p>
             <h2 id="event-modal-title">{selectedEvent.title}</h2>
+            {selectedEvent.coverImagePath && (
+              <img className="event-modal-image" src={assetUrl(selectedEvent.coverImagePath)} alt="" />
+            )}
             <dl className="event-details">
               <div>
                 <dt>Date</dt>

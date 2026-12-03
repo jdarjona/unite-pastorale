@@ -5,7 +5,7 @@ namespace UnidadPastoral.Api.Data;
 
 public static class DbSeeder
 {
-    public static void Seed(AppDbContext db, string adminUsername, string adminPassword)
+    public static void Seed(AppDbContext db, string adminUsername, string adminPassword, bool seedAdmin = true)
     {
         if (!db.Parishes.Any())
         {
@@ -63,7 +63,7 @@ public static class DbSeeder
             db.SaveChanges();
         }
 
-        if (!db.AdminUsers.Any())
+        if (seedAdmin && !db.AdminUsers.Any())
         {
             var hasher = new PasswordHasher<AdminUser>();
             var admin = new AdminUser { Username = adminUsername };
