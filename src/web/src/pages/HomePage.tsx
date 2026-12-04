@@ -57,7 +57,11 @@ export default function HomePage() {
           <div className="agenda-scroll">
             {agenda.length === 0 && <p className="meta">Aucun événement à venir pour le moment.</p>}
             {agenda.map((event) => (
-              <div key={`${event.id}-${event.startsAt}`} className="agenda-item">
+              <Link
+                key={`${event.id}-${event.startsAt}`}
+                to={event.postSlug ? `/aviso/${event.postSlug}` : "/calendrier"}
+                className="agenda-item"
+              >
                 <span className="agenda-date">
                   {new Date(event.startsAt).toLocaleDateString("fr-FR", { day: "2-digit", month: "short" })}
                 </span>
@@ -73,7 +77,7 @@ export default function HomePage() {
                     </p>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </aside>

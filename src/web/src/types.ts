@@ -24,6 +24,7 @@ export type Post = {
   isInCalendar?: boolean;
   isWeeklyRecurring?: boolean;
   recurrenceEndDate?: string | null;
+  calendarLocation?: string | null;
   coverImagePath?: string | null;
   attachmentPath?: string | null;
   attachmentName?: string | null;
@@ -64,6 +65,7 @@ export type CalendarItem = {
   timeZoneId: string;
   recurrenceEndDate?: string | null;
   coverImagePath?: string | null;
+  postSlug?: string | null;
 };
 
 export type PastoraleActivity = {

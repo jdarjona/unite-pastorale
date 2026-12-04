@@ -143,7 +143,7 @@ export default function CalendarPage() {
       {selectedEvent && (
         <div className="event-modal-backdrop" onClick={() => setSelectedEvent(null)}>
           <section
-            className="event-modal"
+            className={`event-modal${selectedEvent.coverImagePath ? " has-image" : ""}`}
             role="dialog"
             aria-modal="true"
             aria-labelledby="event-modal-title"
@@ -159,33 +159,35 @@ export default function CalendarPage() {
             </button>
             <p className="kicker">{selectedEvent.parish?.name ?? "Unité pastorale"}</p>
             <h2 id="event-modal-title">{selectedEvent.title}</h2>
-            {selectedEvent.coverImagePath && (
-              <img className="event-modal-image" src={assetUrl(selectedEvent.coverImagePath)} alt="" />
-            )}
-            <dl className="event-details">
-              <div>
-                <dt>Date</dt>
-                <dd>{new Date(selectedEvent.startsAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</dd>
-              </div>
-              <div>
-                <dt>Horaire</dt>
-                <dd>
-                  {selectedEvent.allDay
-                    ? "Toute la journée"
-                    : `${new Date(selectedEvent.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${selectedEvent.endsAt ? ` – ${new Date(selectedEvent.endsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""}`}
-                </dd>
-              </div>
-              <div>
-                <dt>Lieu</dt>
-                <dd>{selectedEvent.location || "Lieu non précisé"}</dd>
-              </div>
-              {selectedEvent.description && (
+            <div className={`event-modal-content${selectedEvent.coverImagePath ? " has-image" : ""}`}>
+              <dl className="event-details">
                 <div>
-                  <dt>Description</dt>
-                  <dd>{selectedEvent.description}</dd>
+                  <dt>Date</dt>
+                  <dd>{new Date(selectedEvent.startsAt).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</dd>
                 </div>
+                <div>
+                  <dt>Horaire</dt>
+                  <dd>
+                    {selectedEvent.allDay
+                      ? "Toute la journée"
+                      : `${new Date(selectedEvent.startsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}${selectedEvent.endsAt ? ` – ${new Date(selectedEvent.endsAt).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}` : ""}`}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Lieu</dt>
+                  <dd>{selectedEvent.location || "Lieu non précisé"}</dd>
+                </div>
+                {selectedEvent.description && (
+                  <div>
+                    <dt>Description</dt>
+                    <dd>{selectedEvent.description}</dd>
+                  </div>
+                )}
+              </dl>
+              {selectedEvent.coverImagePath && (
+                <img className="event-modal-image" src={assetUrl(selectedEvent.coverImagePath)} alt="" />
               )}
-            </dl>
+            </div>
           </section>
         </div>
       )}

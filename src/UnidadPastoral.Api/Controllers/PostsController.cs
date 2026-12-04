@@ -38,7 +38,8 @@ public class PostsController(
             {
                 PostId = calendarEvent.PostId!.Value,
                 calendarEvent.IsWeeklyRecurring,
-                calendarEvent.RecurrenceEndDate
+                calendarEvent.RecurrenceEndDate,
+                calendarEvent.Location
             })
             .ToDictionaryAsync(calendarEvent => calendarEvent.PostId, cancellationToken);
         foreach (var item in items)
@@ -48,6 +49,7 @@ public class PostsController(
                 item.IsInCalendar = true;
                 item.IsWeeklyRecurring = calendarEvent.IsWeeklyRecurring;
                 item.RecurrenceEndDate = calendarEvent.RecurrenceEndDate;
+                item.CalendarLocation = calendarEvent.Location;
             }
         }
 
@@ -65,13 +67,14 @@ public class PostsController(
 
         var calendarEvent = await db.CalendarEvents
             .Where(item => item.PostId == post.Id)
-            .Select(item => new { item.IsWeeklyRecurring, item.RecurrenceEndDate })
+            .Select(item => new { item.IsWeeklyRecurring, item.RecurrenceEndDate, item.Location })
             .FirstOrDefaultAsync();
         if (calendarEvent is not null)
         {
             post.IsInCalendar = true;
             post.IsWeeklyRecurring = calendarEvent.IsWeeklyRecurring;
             post.RecurrenceEndDate = calendarEvent.RecurrenceEndDate;
+            post.CalendarLocation = calendarEvent.Location;
         }
 
         return Ok(post);
@@ -137,7 +140,7 @@ public class PostsController(
             await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
             db.Posts.Add(post);
             await db.SaveChangesAsync(cancellationToken);
-            db.CalendarEvents.Add(CreateCalendarEvent(post, form.RepeatWeekly, form.RecurrenceEndDate));
+            db.CalendarEvents.Add(CreateCalendarEvent(post, form.RepeatWeekly, form.RecurrenceEndDate, form.Location));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }
@@ -150,6 +153,7 @@ public class PostsController(
         post.IsInCalendar = form.AddToCalendar;
         post.IsWeeklyRecurring = form.AddToCalendar && form.RepeatWeekly;
         post.RecurrenceEndDate = form.AddToCalendar && form.RepeatWeekly ? form.RecurrenceEndDate : null;
+        post.CalendarLocation = form.AddToCalendar ? form.Location ?? "" : null;
         return CreatedAtAction(nameof(Get), new { slug = post.Slug }, post);
     }
 
@@ -241,12 +245,12 @@ public class PostsController(
         {
             if (linkedCalendarEvent is null)
             {
-                linkedCalendarEvent = CreateCalendarEvent(post, form.RepeatWeekly, form.RecurrenceEndDate);
+                linkedCalendarEvent = CreateCalendarEvent(post, form.RepeatWeekly, form.RecurrenceEndDate, form.Location);
                 db.CalendarEvents.Add(linkedCalendarEvent);
             }
             else
             {
-                UpdateCalendarEvent(linkedCalendarEvent, post);
+                UpdateCalendarEvent(linkedCalendarEvent, post, form.Location);
             }
             linkedCalendarEvent.IsWeeklyRecurring = form.RepeatWeekly;
             linkedCalendarEvent.RecurrenceEndDate = form.RepeatWeekly ? form.RecurrenceEndDate : null;
@@ -260,6 +264,7 @@ public class PostsController(
         post.IsInCalendar = form.AddToCalendar;
         post.IsWeeklyRecurring = form.AddToCalendar && form.RepeatWeekly;
         post.RecurrenceEndDate = form.AddToCalendar && form.RepeatWeekly ? form.RecurrenceEndDate : null;
+        post.CalendarLocation = form.AddToCalendar ? linkedCalendarEvent?.Location : null;
         return Ok(post);
     }
 
@@ -283,25 +288,33 @@ public class PostsController(
         return NoContent();
     }
 
-    private static CalendarEvent CreateCalendarEvent(Post post, bool repeatWeekly, DateOnly? recurrenceEndDate) => new()
+    private static CalendarEvent CreateCalendarEvent(
+        Post post,
+        bool repeatWeekly,
+        DateOnly? recurrenceEndDate,
+        string? location) => new()
     {
         PostId = post.Id,
         ParishId = post.ParishId!.Value,
         Title = post.Title,
         Description = post.Body,
         StartsAt = post.EventStartsAt!.Value,
-        Location = "",
+        Location = location ?? "",
         IsWeeklyRecurring = repeatWeekly,
         TimeZoneId = CalendarTimeZones.DefaultId,
         RecurrenceEndDate = repeatWeekly ? recurrenceEndDate : null
     };
 
-    private static void UpdateCalendarEvent(CalendarEvent calendarEvent, Post post)
+    private static void UpdateCalendarEvent(CalendarEvent calendarEvent, Post post, string? location)
     {
         calendarEvent.ParishId = post.ParishId!.Value;
         calendarEvent.Title = post.Title;
         calendarEvent.Description = post.Body;
         calendarEvent.StartsAt = post.EventStartsAt!.Value;
+        if (location is not null)
+        {
+            calendarEvent.Location = location;
+        }
     }
 }
 
@@ -312,6 +325,7 @@ public class PostForm
     public string Title { get; set; } = "";
     public string? Body { get; set; }
     public DateTime? EventStartsAt { get; set; }
+    public string? Location { get; set; }
     public bool AddToCalendar { get; set; }
     public bool RepeatWeekly { get; set; }
     public DateOnly? RecurrenceEndDate { get; set; }
@@ -326,6 +340,7 @@ public class PostUpdateForm
     public string? Title { get; set; }
     public string? Body { get; set; }
     public DateTime? EventStartsAt { get; set; }
+    public string? Location { get; set; }
     public bool AddToCalendar { get; set; }
     public bool RepeatWeekly { get; set; }
     public DateOnly? RecurrenceEndDate { get; set; }

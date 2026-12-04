@@ -16,6 +16,16 @@ Les paroisses d’exemple sont chargées dans `src/UnidadPastoral.Api/Data/DbSee
 
 Vous devez disposer du [.NET 9 SDK](https://dotnet.microsoft.com/download) et de [Node.js LTS](https://nodejs.org/).
 
+### Démarrage en un clic dans VS Code
+
+Après la configuration initiale ci-dessous, ouvrez la palette de commandes (`Ctrl+Shift+P`), choisissez **Tasks: Run Task**, puis sélectionnez l’une de ces tâches :
+
+- **Unidad Pastoral: Back-end** — démarre l’API sur `http://localhost:5214`.
+- **Unidad Pastoral: Front-end** — démarre le site sur `http://localhost:5173`.
+- **Unidad Pastoral: Back-end + front-end** — démarre les deux en parallèle.
+
+Les tâches ouvrent les terminaux intégrés de VS Code et restent actifs jusqu’à leur arrêt (`Ctrl+C`). Une tâche ne configure pas les services à votre place : effectuez une seule fois les étapes de configuration de Neon, des User Secrets et de `src/web/.env.local` ci-dessous. Pour le front-end, installez aussi les dépendances une fois avec `npm install` dans `src/web`.
+
 Terminal 1 — API, depuis la racine du dépôt :
 
 ```powershell

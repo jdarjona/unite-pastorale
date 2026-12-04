@@ -6,9 +6,65 @@
   --line: #d9d0bf;
   --green: #2f5d50;
   --green-dark: #1e3d35;
+  --green-rgb: 47, 93, 80;
+  --green-medium: #3d7d68;
+  --green-light: #56816e;
   --gold: #c4a35a;
   --brick: #8b3a2a;
   --shadow: rgba(31, 42, 36, 0.07);
+  --paper-glow: #efe4c8;
+  --paper-top: #f8f4ed;
+  --header-background: rgba(244, 239, 228, 0.8);
+  --card-radius: 18px;
+  --hero-radius: 24px;
+  --heading-font: "Source Serif 4", serif;
+  --page-background:
+    radial-gradient(1200px 500px at 10% -10%, var(--paper-glow) 0%, transparent 55%),
+    linear-gradient(180deg, var(--paper-top) 0%, var(--paper) 100%);
+}
+
+:root[data-theme="blue"] {
+  --ink: #1d2b38;
+  --muted: #596b7b;
+  --paper: #edf2f6;
+  --card: #ffffff;
+  --line: #cbd7e0;
+  --green: #264b69;
+  --green-dark: #183449;
+  --green-rgb: 38, 75, 105;
+  --green-medium: #3e6e91;
+  --green-light: #567f9f;
+  --gold: #b58a43;
+  --brick: #8b5a2b;
+  --shadow: rgba(25, 49, 71, 0.1);
+  --paper-glow: #dce7ef;
+  --paper-top: #f4f7fa;
+  --header-background: rgba(237, 242, 246, 0.86);
+  --card-radius: 10px;
+  --hero-radius: 14px;
+  --heading-font: "Source Sans 3", sans-serif;
+}
+
+:root[data-theme="terracotta"] {
+  --ink: #2c302a;
+  --muted: #6d675f;
+  --paper: #f6eee4;
+  --card: #fffaf3;
+  --line: #e3d2c0;
+  --green: #68795c;
+  --green-dark: #46563e;
+  --green-rgb: 104, 121, 92;
+  --green-medium: #83936f;
+  --green-light: #9cac83;
+  --gold: #ce9c57;
+  --brick: #aa5a3f;
+  --shadow: rgba(67, 51, 39, 0.08);
+  --paper-glow: #efdcc9;
+  --paper-top: #faf4ed;
+  --header-background: rgba(246, 238, 228, 0.86);
+  --card-radius: 24px;
+  --hero-radius: 30px;
+  --heading-font: "Source Serif 4", serif;
 }
 
 * {
@@ -28,9 +84,7 @@ html {
 body {
   margin: 0;
   color: var(--ink);
-  background:
-    radial-gradient(1200px 500px at 10% -10%, #efe4c8 0%, transparent 55%),
-    linear-gradient(180deg, #f8f4ed 0%, #f4efe4 100%);
+  background: var(--page-background);
   font-family: "Source Sans 3", sans-serif;
 }
 
@@ -38,7 +92,7 @@ h1,
 h2,
 h3,
 .brand {
-  font-family: "Source Serif 4", serif;
+  font-family: var(--heading-font);
 }
 
 h1 {
@@ -86,7 +140,7 @@ header.top {
   flex-wrap: wrap;
   position: sticky;
   top: 0;
-  background: rgba(244, 239, 228, 0.8);
+  background: var(--header-background);
   backdrop-filter: blur(6px);
   z-index: 10;
 }
@@ -112,8 +166,60 @@ nav a {
 }
 
 nav a:hover {
-  background: rgba(47, 93, 80, 0.06);
+  background: rgba(var(--green-rgb), 0.06);
   text-decoration: none;
+}
+
+.theme-picker {
+  position: relative;
+  z-index: 1;
+  font-size: 0.9rem;
+}
+
+.theme-picker summary {
+  padding: 0.42rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--green-dark);
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.theme-picker summary::-webkit-details-marker {
+  display: none;
+}
+
+.theme-picker-menu {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  gap: 0.25rem;
+  min-width: 190px;
+  padding: 0.45rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  box-shadow: 0 12px 34px var(--shadow);
+}
+
+.theme-picker-menu button {
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink);
+  padding: 0.55rem 0.65rem;
+  text-align: left;
+}
+
+.theme-picker-menu button[aria-pressed="true"],
+.theme-picker-menu button:hover,
+.theme-picker-menu button:focus-visible {
+  background: rgba(var(--green-rgb), 0.1);
+  color: var(--green-dark);
 }
 
 .hero {
@@ -130,8 +236,8 @@ nav a:hover {
 
 .hero-copy {
   background: linear-gradient(135deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.1));
-  border: 1px solid rgba(47, 93, 80, 0.08);
-  border-radius: 24px;
+  border: 1px solid rgba(var(--green-rgb), 0.08);
+  border-radius: var(--hero-radius);
   padding: clamp(1.4rem, 4vw, 2.4rem);
 }
 
@@ -165,7 +271,7 @@ nav a:hover {
 .card {
   background: var(--card);
   border: 1px solid var(--line);
-  border-radius: 18px;
+  border-radius: var(--card-radius);
   padding: 1.1rem 1.15rem;
   box-shadow: 0 10px 30px var(--shadow);
 }
@@ -216,7 +322,7 @@ nav a:hover {
 }
 
 .agenda-scroll::-webkit-scrollbar-thumb {
-  background: rgba(47, 93, 80, 0.28);
+  background: rgba(var(--green-rgb), 0.28);
   border-radius: 999px;
 }
 
@@ -228,7 +334,16 @@ nav a:hover {
   padding: 0.75rem;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(47, 93, 80, 0.02);
+  background: rgba(var(--green-rgb), 0.02);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.agenda-item:hover,
+.agenda-item:focus-visible {
+  border-color: var(--green);
+  background: rgba(var(--green-rgb), 0.08);
 }
 
 .agenda-event-content {
@@ -252,7 +367,7 @@ nav a:hover {
   justify-content: center;
   align-items: center;
   min-height: 52px;
-  background: linear-gradient(135deg, var(--green), #3d7d68);
+  background: linear-gradient(135deg, var(--green), var(--green-medium));
   color: white;
   border-radius: 10px;
   font-weight: 700;
@@ -398,7 +513,7 @@ button.primary,
   font-size: 0.68rem;
   background: #e8efe9;
   color: var(--ink);
-  border: 1px solid rgba(47, 93, 80, 0.15);
+  border: 1px solid rgba(var(--green-rgb), 0.15);
   border-radius: 6px;
   padding: 4px 5px;
   margin-top: 4px;
@@ -463,18 +578,31 @@ button.primary,
   box-shadow: 0 20px 60px rgba(20, 30, 26, 0.24);
 }
 
+.event-modal.has-image {
+  width: min(92vw, 760px);
+}
+
 .event-modal h2 {
   max-width: calc(100% - 2.5rem);
   margin: 0.35rem 0 1.25rem;
   font-size: 1.8rem;
 }
 
+.event-modal-content {
+  display: grid;
+}
+
+.event-modal-content.has-image {
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 40%);
+  align-items: start;
+  gap: 1.5rem;
+}
+
 .event-modal-image {
-  width: 88px;
-  height: 64px;
-  margin-bottom: 1rem;
+  width: 100%;
+  aspect-ratio: 4 / 3;
   object-fit: cover;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 .event-modal-close {
@@ -500,6 +628,12 @@ button.primary,
 .event-details dd {
   margin: 0;
   line-height: 1.5;
+}
+
+@media (max-width: 600px) {
+  .event-modal-content.has-image {
+    grid-template-columns: 1fr;
+  }
 }
 
 .parish-event {
@@ -622,7 +756,7 @@ footer strong {
   border: 1px solid var(--line);
   border-radius: 12px;
   padding: 0.75rem 0.85rem;
-  background: rgba(47, 93, 80, 0.02);
+  background: rgba(var(--green-rgb), 0.02);
 }
 
 .admin-item-event {
@@ -651,8 +785,8 @@ footer strong {
 }
 
 .admin-message {
-  background: rgba(47, 93, 80, 0.08);
-  border: 1px solid rgba(47, 93, 80, 0.12);
+  background: rgba(var(--green-rgb), 0.08);
+  border: 1px solid rgba(var(--green-rgb), 0.12);
   color: var(--green-dark);
   border-radius: 10px;
   padding: 0.7rem 0.9rem;
@@ -746,7 +880,7 @@ footer strong {
   padding: 0.85rem 1rem;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgba(47, 93, 80, 0.035);
+  background: rgba(var(--green-rgb), 0.035);
   color: var(--muted);
 }
 
@@ -761,8 +895,8 @@ footer strong {
 }
 
 .user-stat-active {
-  border-color: rgba(47, 93, 80, 0.22);
-  background: rgba(47, 93, 80, 0.08);
+  border-color: rgba(var(--green-rgb), 0.22);
+  background: rgba(var(--green-rgb), 0.08);
 }
 
 .users-admin-toolbar {
@@ -791,7 +925,7 @@ footer strong {
   padding: 1.1rem;
   border: 1px solid var(--line);
   border-radius: 16px;
-  background: linear-gradient(135deg, #fffefa, rgba(47, 93, 80, 0.025));
+  background: linear-gradient(135deg, #fffefa, rgba(var(--green-rgb), 0.025));
 }
 
 .publisher-account-heading {
@@ -805,7 +939,7 @@ footer strong {
   flex: 0 0 46px;
   place-items: center;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--green), #56816e);
+  background: linear-gradient(135deg, var(--green), var(--green-light));
   color: white;
   font-weight: 700;
 }
@@ -841,7 +975,7 @@ footer strong {
 }
 
 .account-status-active {
-  background: rgba(47, 93, 80, 0.12);
+  background: rgba(var(--green-rgb), 0.12);
   color: var(--green-dark);
 }
 
@@ -898,8 +1032,8 @@ footer strong {
 }
 
 .parish-assignment-option:has(input:checked) {
-  border-color: rgba(47, 93, 80, 0.5);
-  background: rgba(47, 93, 80, 0.07);
+  border-color: rgba(var(--green-rgb), 0.5);
+  background: rgba(var(--green-rgb), 0.07);
 }
 
 .parish-assignment-option input {
@@ -924,9 +1058,9 @@ footer strong {
   display: grid;
   gap: 0.3rem;
   padding: 0.9rem 1rem;
-  border: 1px solid rgba(47, 93, 80, 0.18);
+  border: 1px solid rgba(var(--green-rgb), 0.18);
   border-radius: 12px;
-  background: rgba(47, 93, 80, 0.06);
+  background: rgba(var(--green-rgb), 0.06);
 }
 
 .publisher-auth0-notice span,
@@ -962,7 +1096,7 @@ footer strong {
 }
 
 .users-table th {
-  background: rgba(47, 93, 80, 0.055);
+  background: rgba(var(--green-rgb), 0.055);
   color: var(--muted);
   font-size: 0.8rem;
   font-weight: 700;
@@ -975,7 +1109,7 @@ footer strong {
 }
 
 .users-table tbody tr:hover {
-  background: rgba(47, 93, 80, 0.025);
+  background: rgba(var(--green-rgb), 0.025);
 }
 
 .users-table-identity,
@@ -1016,7 +1150,7 @@ footer strong {
   align-items: center;
   padding: 0.25rem 0.55rem;
   border-radius: 999px;
-  background: rgba(47, 93, 80, 0.08);
+  background: rgba(var(--green-rgb), 0.08);
   color: var(--green-dark);
   font-size: 0.8rem;
   font-weight: 600;
@@ -1039,8 +1173,8 @@ footer strong {
 }
 
 .user-row-actions .user-activate-button {
-  border-color: rgba(47, 93, 80, 0.35);
-  background: rgba(47, 93, 80, 0.09);
+  border-color: rgba(var(--green-rgb), 0.35);
+  background: rgba(var(--green-rgb), 0.09);
   color: var(--green-dark);
   font-weight: 700;
 }
@@ -1073,7 +1207,7 @@ footer strong {
   padding: 0.8rem;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: rgba(47, 93, 80, 0.035);
+  background: rgba(var(--green-rgb), 0.035);
 }
 
 .user-edit-identity .publisher-avatar {
@@ -1122,7 +1256,7 @@ footer strong {
   margin: 0 auto 0.8rem;
   display: grid;
   place-items: center;
-  background: rgba(47, 93, 80, 0.12);
+  background: rgba(var(--green-rgb), 0.12);
   color: var(--green);
   font-size: 1.7rem;
   font-weight: 700;

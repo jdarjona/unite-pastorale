@@ -26,6 +26,8 @@ public class Post
     public bool IsWeeklyRecurring { get; set; }
     [NotMapped]
     public DateOnly? RecurrenceEndDate { get; set; }
+    [NotMapped]
+    public string? CalendarLocation { get; set; }
     public string? CoverImagePath { get; set; }
     public string? AttachmentPath { get; set; }
     public string? AttachmentName { get; set; }

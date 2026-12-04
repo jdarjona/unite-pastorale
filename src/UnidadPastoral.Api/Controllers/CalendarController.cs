@@ -56,15 +56,16 @@ public class CalendarController(AppDbContext db, IPublisherAccessService publish
             .ToArray();
         if (linkedPostIds.Length > 0)
         {
-            var coverImagePaths = await db.Posts
+            var linkedPosts = await db.Posts
                 .Where(post => linkedPostIds.Contains(post.Id))
-                .Select(post => new { post.Id, post.CoverImagePath })
-                .ToDictionaryAsync(post => post.Id, post => post.CoverImagePath, cancellationToken);
+                .Select(post => new { post.Id, post.CoverImagePath, post.Slug })
+                .ToDictionaryAsync(post => post.Id, cancellationToken);
             foreach (var item in items)
             {
-                if (item.PostId is not null && coverImagePaths.TryGetValue(item.PostId.Value, out var coverImagePath))
+                if (item.PostId is not null && linkedPosts.TryGetValue(item.PostId.Value, out var linkedPost))
                 {
-                    item.CoverImagePath = coverImagePath;
+                    item.CoverImagePath = linkedPost.CoverImagePath;
+                    item.PostSlug = linkedPost.Slug;
                 }
             }
         }
@@ -276,7 +277,8 @@ public class CalendarController(AppDbContext db, IPublisherAccessService publish
                 IsWeeklyRecurring = true,
                 TimeZoneId = source.TimeZoneId,
                 RecurrenceEndDate = source.RecurrenceEndDate,
-                CoverImagePath = source.CoverImagePath
+                CoverImagePath = source.CoverImagePath,
+                PostSlug = source.PostSlug
             });
 
             localOccurrence = localOccurrence.AddDays(7);

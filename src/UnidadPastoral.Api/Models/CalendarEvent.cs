@@ -19,4 +19,6 @@ public class CalendarEvent
     public DateOnly? RecurrenceEndDate { get; set; }
     [NotMapped]
     public string? CoverImagePath { get; set; }
+    [NotMapped]
+    public string? PostSlug { get; set; }
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { getToken, setToken } from "./api";
 import {
@@ -19,6 +19,19 @@ import PastoralePage from "./pages/PastoralePage";
 import PostPage from "./pages/PostPage";
 
 function Layout({ children }: { children: ReactNode }) {
+  const [theme, setTheme] = useState<"forest" | "blue" | "terracotta">("forest");
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) {
+      return;
+    }
+
+    document.documentElement.dataset.theme = theme;
+    return () => {
+      delete document.documentElement.dataset.theme;
+    };
+  }, [theme]);
+
   return (
     <div className="shell">
       <header className="top">
@@ -36,6 +49,22 @@ function Layout({ children }: { children: ReactNode }) {
           <Link to="/pastorale">Pastorale</Link>
           <Link to="/admin">Publier</Link>
         </nav>
+        {import.meta.env.DEV && (
+          <details className="theme-picker">
+            <summary>Thèmes</summary>
+            <div className="theme-picker-menu" role="group" aria-label="Choisir un thème">
+              <button type="button" aria-pressed={theme === "forest"} onClick={() => setTheme("forest")}>
+                Vert forêt
+              </button>
+              <button type="button" aria-pressed={theme === "blue"} onClick={() => setTheme("blue")}>
+                Bleu nuit
+              </button>
+              <button type="button" aria-pressed={theme === "terracotta"} onClick={() => setTheme("terracotta")}>
+                Terre &amp; sauge
+              </button>
+            </div>
+          </details>
+        )}
       </header>
       {children}
       <footer>

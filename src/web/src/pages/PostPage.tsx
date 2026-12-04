@@ -23,6 +23,7 @@ export default function PostPage() {
         {post.type} · {post.parish?.name ?? "Unité pastorale"}
       </p>
       <h1>{post.title}</h1>
+      {post.calendarLocation && <p className="meta">Lieu : {post.calendarLocation}</p>}
       {post.coverImagePath && <img src={assetUrl(post.coverImagePath)} alt="" style={{ maxWidth: "100%", borderRadius: 16 }} />}
       <p style={{ whiteSpace: "pre-wrap" }}>{post.body}</p>
       {post.attachmentPath && (

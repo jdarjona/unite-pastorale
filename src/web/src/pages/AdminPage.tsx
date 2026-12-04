@@ -424,6 +424,8 @@ export default function AdminPage({
       fields.namedItem('Title').value = post.title;
       fields.namedItem('Body').value = post.body || '';
       fields.namedItem('EventStartsAt').value = toLocalDateTimeInput(post.eventStartsAt);
+      const locationField = fields.namedItem('Location') as HTMLInputElement | null;
+      if (locationField) locationField.value = post.calendarLocation ?? '';
     }, 0);
   }
 
@@ -587,6 +589,14 @@ export default function AdminPage({
                 </label>
                 {addPostToCalendar && (
                   <>
+                    <label>
+                      Lieu
+                      <input
+                        name="Location"
+                        defaultValue={editor.post?.calendarLocation ?? ""}
+                        placeholder="Adresse ou nom du lieu"
+                      />
+                    </label>
                     <label className="checkbox-row">
                       <input
                         name="RepeatWeekly"
